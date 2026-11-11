@@ -1,0 +1,36 @@
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Datasets (keep locally)
+data/raw/
+data/processed/
+data/splits/
+
+# Model outputs
+outputs/
+*.pth
+*.pt
+*.h5
+*.keras
+*.onnx
+
+# IDE settings
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
