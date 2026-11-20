@@ -1,35 +1,23 @@
-import numpy as np
-import pandas as pd
+import argparse, json, numpy as np, pandas as pd, joblib
 from sklearn.ensemble import IsolationForest
-from sklearn.metrics import roc_auc_score, accuracy_score, classification_report
-from config import *
+from sklearn.metrics import roc_auc_score, roc_curve, accuracy_score
 
-def load(split):
-    f = np.load(ROOT / f"outputs/feats_{split}.npy")
-    df = pd.read_csv(SPLITS / f"xray_{split}.csv")
-    return f, df["No_Finding"].values
-
-ftr, ntr = load("train")
-fva, nva = load("val")
-fte, nte = load("test")
-
-iso = IsolationForest(n_estimators=200, random_state=SEED, n_jobs=-1)
-iso.fit(ftr[ntr == 1])                       # fit on normal images only
-
-# higher score = more abnormal
-s_va, s_te = -iso.score_samples(fva), -iso.score_samples(fte)
-y_va, y_te = 1 - nva, 1 - nte                # 1 = abnormal
-
-# threshold chosen on validation (best accuracy), then applied to test
-ths = np.quantile(s_va, np.linspace(0.05, 0.95, 91))
-th = max(ths, key=lambda t: accuracy_score(y_va, s_va > t))
-pred = (s_te > th).astype(int)
-
-print("Val  AUROC:", round(roc_auc_score(y_va, s_va), 4))
-print("Test AUROC:", round(roc_auc_score(y_te, s_te), 4))
-print("Test accuracy:", round(accuracy_score(y_te, pred), 4))
-print(classification_report(y_te, pred, target_names=["Normal", "Abnormal"]))
-np.save(ROOT / "outputs/iso_threshold.npy", th)
-
-import joblib
-joblib.dump(iso, ROOT / "outputs/isolation_forest.joblib")
+ap = argparse.ArgumentParser(); ap.add_argument("--model", default="densenet121")
+n = ap.parse_args().model
+S = ["train", "val", "test"]
+F = {s: np.load(f"outputs/feats_{n}_{s}.npy") for s in S}
+P = {s: np.load(f"outputs/probs_{n}_{s}.npy") for s in S}
+nf = {s: pd.read_csv(f"data/splits/xray_{s}.csv")["No_Finding"].values for s in S}
+iso = IsolationForest(n_estimators=200, random_state=42, n_jobs=-1).fit(F["train"][nf["train"] == 1])
+joblib.dump(iso, f"outputs/isolation_forest_{n}.joblib")
+fns = {"isolation_forest": lambda s: -iso.score_samples(F[s]),
+       "max_disease_prob": lambda s: P[s].max(1)}
+res = {}
+for k, fn in fns.items():
+    fpr, tpr, thr = roc_curve(1 - nf["val"], fn("val"))
+    t = float(thr[np.argmax(tpr - fpr)])          # Youden J on val
+    sc = fn("test"); y = 1 - nf["test"]
+    res[k] = {"threshold": t, "test_auroc": round(roc_auc_score(y, sc), 4),
+              "test_accuracy": round(accuracy_score(y, sc > t), 4)}
+    print(k, res[k])
+json.dump(res, open(f"outputs/anomaly_results_{n}.json", "w"), indent=1)
