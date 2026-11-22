@@ -17,8 +17,13 @@ def head_of(m, name):
     return m.fc if name == "resnet18" else m.classifier
 
 def cam_layer(m, name):
-    return {"resnet18": m.layer4[-1], "mobilenet_v2": m.features[-1],
-            "densenet121": m.features.denseblock4}[name]
+    if name == "resnet18":
+        return m.layer4[-1]
+    if name == "mobilenet_v2":
+        return m.features[-1]
+    if name == "densenet121":
+        return m.features.denseblock4
+    raise ValueError(name)
 
 def gradcam(m, name, x, cls_idx, rgb):
     """x: 1x3x224x224 tensor on model device; rgb: HxWx3 float in 0-1."""

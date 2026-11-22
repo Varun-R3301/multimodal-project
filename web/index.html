@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Respiratory Screening</title>
+<style>
+:root{--bg:#0f1419;--card:#18202a;--line:#263241;--tx:#e6edf3;--mut:#8b9bb0;--ac:#4aa3ff;--ok:#2ea36b;--warn:#e0a030;--bad:#e5534b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header{padding:22px 32px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:24px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}.tab,.seg button{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit}
+.tab.on,.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.seg{display:flex;gap:6px;margin-bottom:14px;align-items:center;flex-wrap:wrap}.seg span{color:var(--mut);font-size:13px;margin-right:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:34px;text-align:center;color:var(--mut);cursor:pointer;margin-bottom:16px}
+.drop:hover,.drop.over{border-color:var(--ac);color:var(--tx)}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+.b-ok{background:#12301f;color:#5fd69b}.b-warn{background:#3a2c0e;color:#f0c060}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+img{width:100%;border-radius:8px;display:block}.cap{color:var(--mut);font-size:12px;margin-top:6px}
+.row{display:grid;grid-template-columns:150px 1fr 50px;gap:10px;align-items:center;margin:5px 0;font-size:13px}
+.track{position:relative;height:14px;background:#0f1722;border-radius:4px}.fill{height:100%;border-radius:4px;background:#3b6ea5}.fill.hit{background:var(--warn)}
+.tick{position:absolute;top:-3px;width:2px;height:20px;background:#fff;opacity:.7}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+td.best{background:#12301f;color:#5fd69b;font-weight:600}
+select{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit}
+.kv{display:flex;gap:24px;flex-wrap:wrap}.kv div{min-width:230px}.kv b{font-size:18px}.muted{color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}ul{margin:6px 0 0 18px}
+</style></head><body>
+<header><h1>Respiratory Screening</h1>
+<p>Chest X-ray (14-disease CNN, Grad-CAM, anomaly scoring) and lung-sound CNN as independent modules. Academic prototype, not a medical device.</p></header>
+<main>
+<div class="tabs"><button class="tab on" data-t="x">X-ray</button><button class="tab" data-t="a">Lung Sound</button><button class="tab" data-t="c">Model Comparison</button></div>
+
+<section id="x">
+ <div class="seg" id="models"><span>Model</span>
+  <button data-m="densenet121" class="on">DenseNet-121</button><button data-m="mobilenet_v2">MobileNetV2</button><button data-m="resnet18">ResNet-18</button></div>
+ <div class="drop" id="xdrop">Drop a chest X-ray here or click to browse (PNG/JPG)<input type="file" id="xin" accept="image/*" hidden></div>
+ <div id="xout"></div>
+</section>
+
+<section id="a" hidden>
+ <div class="drop" id="adrop">Drop a lung-sound WAV here or click to browse<input type="file" id="ain" accept=".wav,audio/wav" hidden></div>
+ <div id="aout"></div>
+</section>
+
+<section id="c" hidden><div id="cout" class="muted">Loading…</div></section>
+</main>
+<footer>Screening aid only, not a diagnosis. Single-seed results; labels in ChestX-ray14 are text-mined and noisy.</footer>
+
+<script>
+const $=s=>document.querySelector(s), pc=v=>(v*100).toFixed(0)+"%";
+let model="densenet121", xfile=null;
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t===b));
+  ["x","a","c"].forEach(i=>$("#"+i).hidden=i!==b.dataset.t);
+  if(b.dataset.t==="c") loadCompare();
+});
+document.querySelectorAll("#models button").forEach(b=>b.onclick=()=>{
+  model=b.dataset.m; document.querySelectorAll("#models button").forEach(t=>t.classList.toggle("on",t===b)); runX();
+});
+function wire(drop,input,cb){
+  drop.onclick=()=>input.click(); input.onchange=()=>input.files[0]&&cb(input.files[0]);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")}; drop.ondragleave=()=>drop.classList.remove("over");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");e.dataTransfer.files[0]&&cb(e.dataTransfer.files[0])};
+}
+async function post(url,fd,out){
+  out.style.opacity=.5;
+  try{const r=await fetch(url,{method:"POST",body:fd}); const j=await r.json();
+    if(!r.ok) throw new Error(j.detail||r.statusText); return j;}
+  catch(e){out.innerHTML=`<div class="card" style="color:var(--bad)">Error: ${e.message}</div>`;return null}
+  finally{out.style.opacity=1}
+}
+
+/* ---------- X-ray ---------- */
+wire($("#xdrop"),$("#xin"),f=>{xfile=f;$("#xdrop").firstChild.textContent="Selected: "+f.name+" (click to change)";runX()});
+async function runX(disease=""){
+  if(!xfile) return;
+  const fd=new FormData(); fd.append("file",xfile); fd.append("model",model); fd.append("disease",disease);
+  const d=await post("/api/xray",fd,$("#xout")); if(d) renderX(d);
+}
+function renderX(d){
+  const ok=d.status==="normal";
+  let h=`<div class="card"><span class="badge ${ok?"b-ok":"b-warn"}">${ok?"No significant abnormality detected":"Possible findings: "+d.findings.join(", ")}</span>`;
+  if(d.low_confidence.length) h+=`<div class="cap">Low-confidence signals (overall score below abnormal threshold): ${d.low_confidence.join(", ")}</div>`;
+  h+=`<div class="cap">${d.model}. Per-disease thresholds fixed at 90% specificity on validation data. Probabilities are uncalibrated.</div></div>`;
+  if(d.anomaly){const a=d.anomaly,f=(n,o,dec)=>`<div><div class="muted">${n}</div><b>${o.score.toFixed(3)}</b> <span class="muted">(threshold ${o.threshold.toFixed(3)})</span> → <b style="color:${o.abnormal?"var(--warn)":"var(--ok)"}">${o.abnormal?"abnormal":"normal"}</b></div>`;
+    h+=`<div class="card kv">${f("Isolation Forest anomaly score (unsupervised)",a.isolation_forest)}${f("Max disease probability (supervised)",a.max_prob)}</div>`;}
+  h+=`<div class="card"><div style="margin-bottom:10px">Grad-CAM for <select id="dsel">${Object.keys(d.probs).map(k=>`<option ${k===d.gradcam_disease?"selected":""}>${k}</option>`).join("")}</select></div>
+  <div class="grid"><div><img src="${d.gradcam}"><div class="cap">Grad-CAM: ${d.gradcam_disease}</div></div><div><img src="${d.input}"><div class="cap">Input (224×224)</div></div></div></div>`;
+  const rows=Object.entries(d.probs).sort((a,b)=>b[1]-a[1]);
+  h+=`<div class="card"><b>Disease probabilities</b> <span class="cap">(white tick = validation threshold)</span>`+rows.map(([k,v])=>{
+    const t=d.thresholds[k];return `<div class="row"><span>${k}</span><div class="track"><div class="fill ${v>=t?"hit":""}" style="width:${v*100}%"></div><div class="tick" style="left:${t*100}%"></div></div><span>${v.toFixed(2)}</span></div>`}).join("")+`</div>`;
+  $("#xout").innerHTML=h; $("#dsel").onchange=e=>runX(e.target.value);
+}
+
+/* ---------- Audio ---------- */
+wire($("#adrop"),$("#ain"),async f=>{
+  $("#adrop").firstChild.textContent="Selected: "+f.name+" (click to change)";
+  const fd=new FormData(); fd.append("file",f); const d=await post("/api/audio",fd,$("#aout")); if(!d) return;
+  const ok=d.pred==="Healthy";
+  $("#aout").innerHTML=`<div class="card"><span class="badge ${ok?"b-ok":"b-warn"}">Predicted class: ${d.pred} (${pc(d.probs[d.pred])})</span>
+   <div class="cap">Averaged over ${d.windows} window(s) of 5 s. Test macro-F1 is 0.56: Bronchiectasis and Other are unreliable. Independent of the X-ray module.</div></div>
+   <div class="card">`+Object.entries(d.probs).map(([k,v])=>`<div class="row"><span>${k}</span><div class="track"><div class="fill" style="width:${v*100}%"></div></div><span>${v.toFixed(2)}</span></div>`).join("")+`</div>`;
+});
+
+/* ---------- Comparison ---------- */
+let loaded=false;
+async function loadCompare(){
+  if(loaded) return; const d=await (await fetch("/api/comparison")).json(); loaded=true; let h="";
+  if(d.xray){const x=d.xray;
+    h+=`<div class="card"><b>X-ray: test AUROC per disease</b> <span class="cap">NIH ChestX-ray14, 22,294 test images, single seed</span><table><tr><th></th>${x.models.map(m=>`<th>${m}</th>`).join("")}</tr>`+
+      Object.entries(x.rows).map(([k,v])=>{const mx=Math.max(...v);return `<tr><td>${k==="MEAN"?"<b>MEAN</b>":k}</td>${v.map(n=>`<td class="${n===mx?"best":""}">${n.toFixed(4)}</td>`).join("")}</tr>`}).join("")+`</table>
+      <div style="margin-top:14px">`+x.models.map((m,i)=>{const v=x.rows.MEAN[i];return `<div class="row"><span>${m}</span><div class="track"><div class="fill" style="width:${(v-0.5)/0.5*100}%"></div></div><span>${v.toFixed(3)}</span></div>`}).join("")+`</div>
+      <div class="cap">Bars span AUROC 0.5 to 1.0. DenseNet-121 is slightly higher; the gap to MobileNetV2 (~0.005) is small and has no confidence intervals.</div></div>`;}
+  else h+=`<div class="card" style="color:var(--bad)">Run evaluate_xray.py first.</div>`;
+  if(d.anomaly) h+=`<div class="card"><b>Normal vs abnormal (test)</b><table><tr>${Object.keys(d.anomaly[0]).map(k=>`<th>${k}</th>`).join("")}</tr>`+
+    d.anomaly.map(r=>`<tr>${Object.values(r).map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")+`</table>
+    <div class="cap">"abnormal_flagged" = at least one finding flagged, not that the correct disease was named. About 54% of images are No_Finding, so "all normal" scores ~54% accuracy.</div></div>`;
+  h+=`<div class="card"><b>Lung sound CNN (ICBHI, cycle-level test)</b><div class="cap">Accuracy ${d.audio.accuracy}, macro-F1 ${d.audio.macro_f1}</div><table><tr><th>Class</th><th>F1</th></tr>`+
+    Object.entries(d.audio.f1).map(([k,v])=>`<tr><td>${k}</td><td>${v.toFixed(2)}</td></tr>`).join("")+`</table>
+    <div class="cap">Test set has only URTI in "Other" (57 cycles); rare classes are noisy.</div></div>
+  <div class="card"><b>Limitations</b><ul>
+   <li>No patient-paired X-ray/audio dataset exists, so the modules are not fused.</li>
+   <li>ChestX-ray14 labels are text-mined and noisy; AUROC ≈ 0.83 is within published results.</li>
+   <li>Severe class imbalance (Hernia, Pneumonia; COPD ≈ 77% of audio).</li>
+   <li>Roughly a third of normal test images are still flagged at the chosen thresholds.</li>
+   <li>Audio inference uses fixed 5 s windows; training used annotated respiratory cycles.</li></ul></div>`;
+  $("#cout").innerHTML=h;
+}
+</script></body></html>

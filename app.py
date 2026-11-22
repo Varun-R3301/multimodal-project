@@ -1,43 +1,36 @@
-import sys
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
-
-import cv2, joblib, librosa, numpy as np, torch
+import sys, os, json, numpy as np, pandas as pd, torch, cv2, joblib, librosa, altair as alt
 import streamlit as st
-from pytorch_grad_cam import GradCAM
-from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
-from pytorch_grad_cam.utils.image import show_cam_on_image
+sys.path.insert(0, "src")
 from config import DISEASES, SR, AUDIO_SEC, N_MELS
-from datasets import MEAN, STD, AUDIO_CLASSES
-from models import get_model
+from datasets import AUDIO_CLASSES
 from train_audio import AudioCNN
+from model_utils import load_model, head_of, gradcam
 
+st.set_page_config(page_title="Respiratory Screening", layout="wide")
 dev = "cuda" if torch.cuda.is_available() else "cpu"
-PAIRS = {"Pneumonia": "Other_Respiratory_Infection", "Emphysema": "COPD"}
+MODELS = {"DenseNet-121": "densenet121", "MobileNetV2": "mobilenet_v2", "ResNet-18": "resnet18"}
+MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32); STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 @st.cache_resource
-def load_all():
-    cnn = get_model("resnet18")
-    cnn.load_state_dict(torch.load(ROOT / "outputs/resnet18_best.pt", map_location="cpu"))
-    cnn.to(dev).eval()
-    body = get_model("resnet18")
-    body.load_state_dict(torch.load(ROOT / "outputs/resnet18_best.pt", map_location="cpu"))
-    body.fc = torch.nn.Identity()
-    body.to(dev).eval()
-    acnn = AudioCNN()
-    acnn.load_state_dict(torch.load(ROOT / "outputs/audio_cnn_best.pt", map_location="cpu"))
-    acnn.to(dev).eval()
-    iso = joblib.load(ROOT / "outputs/isolation_forest.joblib")
-    th = float(np.load(ROOT / "outputs/iso_threshold.npy"))
-    return cnn, body, acnn, iso, th
+def get_model(name):
+    m = load_model(name, dev); store = []
+    head_of(m, name).register_forward_hook(lambda mod, i, o: store.append(i[0].detach().float().cpu().numpy()))
+    return m, store
 
-def prep_xray(file_bytes):
-    img = cv2.imdecode(np.frombuffer(file_bytes, np.uint8), cv2.IMREAD_GRAYSCALE)
-    img = cv2.resize(img, (224, 224), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-    rgb = np.stack([img] * 3, axis=-1)
-    x = torch.from_numpy(((rgb - MEAN) / STD).astype(np.float32)).permute(2, 0, 1).unsqueeze(0)
-    return x, rgb
+@st.cache_resource
+def get_iso(name):
+    p, j = f"outputs/isolation_forest_{name}.joblib", f"outputs/anomaly_results_{name}.json"
+    return (joblib.load(p), json.load(open(j))) if os.path.exists(p) and os.path.exists(j) else (None, None)
+
+@st.cache_resource
+def get_thr(name):
+    f = f"outputs/disease_thresholds_{name}.json"
+    return json.load(open(f)) if os.path.exists(f) else None
+
+@st.cache_resource
+def get_audio_model():
+    m = AudioCNN(); m.load_state_dict(torch.load("outputs/audio_cnn_best.pt", map_location="cpu"))
+    return m.to(dev).eval()
 
 def prep_audio(file):
     y, _ = librosa.load(file, sr=SR, mono=True)
@@ -50,60 +43,89 @@ def prep_audio(file):
         m = librosa.power_to_db(m + 1e-10, top_db=80).astype(np.float32)
         mels.append((m + 40.0) / 40.0)
     return torch.from_numpy(np.stack(mels)).unsqueeze(1)
+def prep(file):
+    g = cv2.imdecode(np.frombuffer(file.read(), np.uint8), cv2.IMREAD_GRAYSCALE)
+    g = cv2.resize(g, (224, 224), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    rgb = np.stack([g] * 3, -1)
+    x = torch.from_numpy(((rgb - MEAN) / STD).transpose(2, 0, 1)).float().unsqueeze(0)
+    return x.to(dev), rgb
 
-st.set_page_config(page_title="Multimodal Lung Screening", layout="wide")
-st.title("Multimodal Respiratory Screening")
-st.caption("Chest X-ray (ResNet-18 + Isolation Forest + Grad-CAM) and lung sound (CNN), fused at decision level. "
-           "Academic prototype, not a medical device.")
-
-cnn, body, acnn, iso, th = load_all()
-c1, c2 = st.columns(2)
-xf = c1.file_uploader("Chest X-ray (PNG/JPG)", type=["png", "jpg", "jpeg"])
-af = c2.file_uploader("Lung sound (WAV, optional)", type=["wav"])
-
-if xf:
-    x, rgb = prep_xray(xf.read())
-    xd = x.to(dev)
+def xray_tab(label):
+    name = MODELS[label]
+    f = st.file_uploader("Chest X-ray (PNG/JPG)", type=["png", "jpg", "jpeg"])
+    if not f: return
+    x, rgb = prep(f); m, store = get_model(name); store.clear()
     with torch.no_grad():
-        xprob = torch.sigmoid(cnn(xd))[0].cpu().numpy()
-        feat = body(xd).cpu().numpy()
-    anomaly = float(-iso.score_samples(feat)[0])
-    abnormal = anomaly > th
-
-    aud = None
-    if af:
-        with torch.no_grad():
-            aud_p = torch.softmax(acnn(prep_audio(af).to(dev)), dim=1).mean(0).cpu().numpy()
-        aud = dict(zip(AUDIO_CLASSES, aud_p))
-
-    fused = {}
-    for i, d in enumerate(DISEASES):
-        p = float(xprob[i])
-        if aud and d in PAIRS:
-            p = (p + float(aud[PAIRS[d]])) / 2
-        fused[d] = p
-    ranked = sorted(fused.items(), key=lambda t: -t[1])
-
+        p = torch.sigmoid(m(x)).float().cpu().numpy()[0]
+    feat = store[-1]; order = np.argsort(-p)
     st.subheader("Result")
-    a_healthy = (aud is None) or max(aud, key=aud.get) == "Healthy"
-    if not abnormal and ranked[0][1] < 0.5 and a_healthy:
-        st.success("No significant abnormality detected.")
+    thr = get_thr(name); iso, res = get_iso(name)
+    gate = True if res is None else p.max() > res["max_disease_prob"]["threshold"]
+    hits = [i for i in order if thr and p[i] >= thr[DISEASES[i]]]
+    if thr is None:
+        st.info(f"No thresholds for {label}. Run src/thresholds.py.")
+        st.warning(", ".join(f"{DISEASES[i]} ({p[i]:.2f})" for i in order[:3]))
+    elif gate and hits:
+        st.warning("Possible findings: " + ", ".join(f"{DISEASES[i]} ({p[i]:.2f})" for i in hits))
     else:
-        st.warning(f"Possible findings: {', '.join(f'{d} ({p:.2f})' for d, p in ranked[:3])}")
-    st.write(f"Isolation Forest anomaly score: **{anomaly:.3f}** (threshold {th:.3f}) → "
-             f"**{'abnormal' if abnormal else 'normal'}**")
+        st.success("No significant abnormality detected.")
+        if hits:
+            st.caption("Low-confidence signals (overall score below abnormal threshold): " +
+                       ", ".join(DISEASES[i] for i in hits))
+    st.caption("Per-disease thresholds fixed at 90% specificity on validation data. Screening aid only, not a diagnosis.")
+    if iso is not None:
+        a = float(-iso.score_samples(feat)[0]); t = res["isolation_forest"]["threshold"]
+        st.write(f"Isolation Forest anomaly score: **{a:.3f}** (threshold {t:.3f}) → **{'abnormal' if a > t else 'normal'}**")
+        t2 = res["max_disease_prob"]["threshold"]
+        st.write(f"Supervised abnormal score (max disease prob): **{p.max():.3f}** (threshold {t2:.3f}) → **{'abnormal' if p.max() > t2 else 'normal'}**")
+    d = st.selectbox("Grad-CAM for disease", DISEASES, index=int(order[0]))
+    c1, c2 = st.columns(2)
+    c1.image(gradcam(m, name, x, DISEASES.index(d), rgb), caption=f"Grad-CAM: {d} ({label})", use_container_width=True)
+    c2.image(rgb, caption="Input (224×224)", use_container_width=True)
+    df = pd.DataFrame({"disease": DISEASES, "prob": p})
+    st.altair_chart(alt.Chart(df).mark_bar().encode(
+        x=alt.X("disease:N", sort=None, title=None),
+        y=alt.Y("prob:Q", scale=alt.Scale(domain=[0, 1]), title="probability")), use_container_width=True)
 
-    left, right = st.columns(2)
-    target = left.selectbox("Grad-CAM for disease", DISEASES, index=DISEASES.index(ranked[0][0]))
-    cam = GradCAM(model=cnn, target_layers=[cnn.layer4[-1]])
-    heat = cam(input_tensor=xd, targets=[ClassifierOutputTarget(DISEASES.index(target))])[0]
-    left.image(show_cam_on_image(rgb, heat, use_rgb=True), caption=f"Grad-CAM: {target}")
-    right.image(rgb, caption="Input X-ray (224×224)")
+def audio_tab():
+    f = st.file_uploader("Lung sound (WAV)", type=["wav"])
+    if not f: return
+    with torch.no_grad():
+        pr = torch.softmax(get_audio_model()(prep_audio(f).to(dev)), 1).mean(0).cpu().numpy()
+    top = AUDIO_CLASSES[int(pr.argmax())]
+    st.subheader("Result")
+    (st.success if top == "Healthy" else st.warning)(f"Predicted class: {top} ({pr.max():.2f})")
+    st.altair_chart(alt.Chart(pd.DataFrame({"class": AUDIO_CLASSES, "prob": pr})).mark_bar().encode(
+        x=alt.X("class:N", sort=None, title=None),
+        y=alt.Y("prob:Q", scale=alt.Scale(domain=[0, 1]))), use_container_width=True)
+    st.caption("Prediction is averaged over up to six 5-second windows of the recording. "
+               "Test macro-F1 is 0.56: Bronchiectasis and Other are unreliable. Independent of the X-ray module.")
 
-    st.subheader("Disease probabilities")
-    st.bar_chart({d: p for d, p in fused.items()})
-    if aud:
-        st.subheader("Audio class probabilities")
-        st.bar_chart(aud)
-else:
-    st.info("Upload a chest X-ray to begin. Audio is optional.")
+def compare_tab():
+    p = "outputs/xray_test_results.csv"
+    if not os.path.exists(p): st.error("Run evaluate_xray.py first."); return
+    df = pd.read_csv(p, index_col=0)
+    st.subheader("X-ray: test-set AUROC per disease (NIH ChestX-ray14, 22,294 test images)")
+    st.dataframe(df.style.highlight_max(axis=1, color="#2e5e2e").format("{:.4f}"), use_container_width=True)
+    st.bar_chart(df.loc[["MEAN"]].T, y_label="mean AUROC")
+    st.caption("Validation mean AUROC (used for checkpoint selection): ResNet-18 0.8223, MobileNetV2 0.8302, DenseNet-121 0.8410. Single seed, no confidence intervals.")
+    for n in MODELS.values():
+        j = f"outputs/anomaly_results_{n}.json"
+        if os.path.exists(j): st.write(n, json.load(open(j)))
+    st.subheader("Lung sound CNN (ICBHI, cycle-level test)")
+    st.table(pd.DataFrame({"class": ["COPD", "Healthy", "Bronchiectasis", "Other_Resp_Infection"],
+                           "F1": [0.95, 0.61, 0.38, 0.28]}))
+    st.caption("Test accuracy 0.90, macro-F1 0.56. Test has only URTI in 'Other' (57 cycles); rare classes are noisy.")
+    st.subheader("Limitations")
+    st.markdown("- Image and audio modules are independent: no patient-paired X-ray/audio dataset exists, so no fusion.\n"
+                "- ChestX-ray14 labels are text-mined and noisy; AUROC ≈ 0.83 is near published results.\n"
+                "- Severe class imbalance (Hernia, Pneumonia; COPD ≈ 77% of audio).\n"
+                "- Probabilities are uncalibrated (pos_weight loss). Academic prototype, not a medical device.")
+
+st.title("Respiratory Screening")
+st.caption("Chest X-ray (14-disease multi-label CNN + Grad-CAM + anomaly scoring) and lung-sound CNN, as separate modules. Academic prototype, not a medical device.")
+label = st.sidebar.selectbox("X-ray model", list(MODELS), index=0)
+t1, t2, t3 = st.tabs(["X-ray", "Lung Sound", "Model Comparison"])
+with t1: xray_tab(label)
+with t2: audio_tab()
+with t3: compare_tab()
