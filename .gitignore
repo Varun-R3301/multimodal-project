@@ -12,6 +12,7 @@ __pycache__/
 data/raw/
 data/processed/
 data/splits/
+data/history/
 
 # Model outputs
 outputs/
@@ -34,3 +35,6 @@ outputs/
 # OS files
 .DS_Store
 Thumbs.db
+*.db
+*.sqlite
+*.sqlite3
