@@ -1,162 +1,640 @@
+
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Respiratory Screening Workstation</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f2f4f6;--ink:#12212e;--mut:#5d6f7e;--line:#d9e0e6;--teal:#0e7c86;--tealbg:#e3f2f3;--amber:#b85f00;--amberbg:#fff1de;--ok:#1f7a4d;--okbg:#e1f3e9;--bad:#b3261e}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0}button,select,input{font:inherit;color:inherit}[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:24px;padding:0 28px;height:56px}
-.brand{font-family:"Source Serif 4",serif;font-size:18px;font-weight:600}.nav{display:flex;height:100%;gap:2px}
-.nav button{background:none;border:0;border-bottom:3px solid transparent;color:#9fb3c2;padding:0 14px;cursor:pointer}.nav button.on{color:#fff;border-color:#4fd0d8}
-.who{margin-left:auto;color:#9fb3c2;font-size:13px;display:flex;gap:12px;align-items:center}.who button{background:none;border:1px solid #3b5566;color:#cfe3e8;border-radius:5px;padding:3px 10px;cursor:pointer}
-main{max-width:1280px;margin:0 auto;padding:24px 28px}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}@media(max-width:1000px){.layout{grid-template-columns:1fr}}
-.panel{background:#fff;border:1px solid var(--line);border-radius:6px}.ph{padding:11px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px;color:var(--mut)}.pb{padding:16px}
-.stack{display:flex;flex-direction:column;gap:16px}.hint{font-size:12px;color:var(--mut);margin-top:8px}
-.btn{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;font-weight:600}.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:4px 10px;font-size:12px}.btn.del{color:var(--bad)}.btn:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=password]{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff}label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
-.drop{border:1.5px dashed #9db0bf;border-radius:6px;padding:24px 14px;text-align:center;color:var(--mut);cursor:pointer;background:#fafbfc}.drop:hover,.drop.over{border-color:var(--teal);background:var(--tealbg)}.drop b{display:block;color:var(--ink)}
-.mopt{display:flex;justify-content:space-between;width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;background:#fff;margin-bottom:8px}.mopt small{color:var(--mut)}.mopt.on{border-color:var(--teal);background:var(--tealbg)}
-.verdict{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:6px;border:1px solid}.verdict.ok{background:var(--okbg);border-color:#a9d8bf}.verdict.warn{background:var(--amberbg);border-color:#efc78f}
-.verdict h2{font-size:20px}.verdict p{margin:0;color:var(--mut);font-size:13px}.verdict .act{margin-left:auto}.dot{width:12px;height:12px;border-radius:50%;flex:none}.ok .dot{background:var(--ok)}.warn .dot{background:var(--amber)}
-.work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}@media(max-width:1250px){.work{grid-template-columns:1fr}}
-.vp{background:#06090c;position:relative;aspect-ratio:1;overflow:hidden}.vp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.vp .cam{opacity:.6}
-.ctrl{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.ctrl input{flex:1;accent-color:var(--teal)}
-.frow{display:grid;grid-template-columns:132px 1fr 44px;gap:10px;align-items:center;padding:5px 8px;border-radius:4px;border:1px solid transparent}.frow.click{cursor:pointer}.frow.click:hover{background:#f5f8fa}.frow.sel{background:var(--tealbg);border-color:#b5dadd}
-.frow.hit .n{font-weight:600;color:var(--amber)}.bar{position:relative;height:8px;background:#e8edf1;border-radius:4px}.bar i{display:block;height:100%;background:#7e97aa;border-radius:4px}.frow.hit .bar i{background:var(--amber)}
-.bar u{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink)}.v{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
-.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g{border:1px solid var(--line);border-radius:6px;padding:12px}.g .l{font-size:12px;color:var(--mut)}.g .s{font-size:22px;font-family:"Source Serif 4",serif;font-weight:600}.st.a{color:var(--amber);font-weight:600;font-size:12px}.st.n{color:var(--ok);font-weight:600;font-size:12px}
-.empty{padding:60px 20px;text-align:center;color:var(--mut)}.empty h3{color:var(--ink)}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th{color:var(--mut);font-weight:600}th:first-child,td:first-child{text-align:left}
-td.best{outline:1.5px solid var(--teal);outline-offset:-2px;font-weight:600}td.hit{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}tr.mean td{font-weight:600;border-top:2px solid var(--ink)}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--amberbg);color:var(--amber)}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:1000px){.cols{grid-template-columns:1fr}}.kpi{display:flex;gap:12px;flex-wrap:wrap}.kpi div{flex:1;min-width:110px;border:1px solid var(--line);border-radius:6px;padding:10px 12px}.kpi b{font-size:22px;font-family:"Source Serif 4",serif;display:block}
-.err{background:#fdecea;border:1px solid #f1b5b0;color:var(--bad);padding:12px 16px;border-radius:6px}.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;display:none}
-.legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin:6px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-#login{min-height:100vh;display:grid;place-items:center;background:var(--ink)}#login .card{background:#fff;border-radius:8px;padding:32px;width:370px}
-canvas{width:100%;height:110px;display:block;background:#0b1319;border-radius:4px}footer{max-width:1280px;margin:0 auto;padding:4px 28px 28px;color:var(--mut);font-size:12px}
-</style></head><body>
+.brand{font-family:"Source Serif 4",serif;font-size:18px;font-weight:600}
+.nav{display:flex;height:100%;gap:2px}
+.nav button{background:none;border:0;border-bottom:3px solid transparent;color:#9fb3c2;padding:0 14px;cursor:pointer}
+.nav button.on{color:#fff;border-color:#4fd0d8}
+.who{margin-left:auto;color:#9fb3c2;font-size:13px;display:flex;gap:12px;align-items:center}
+.who button{background:none;border:1px solid #3b5566;color:#cfe3e8;border-radius:5px;padding:3px 10px;cursor:pointer}
+main{max-width:1280px;margin:0 auto;padding:24px 28px}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:6px}
+.ph{padding:11px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px;color:var(--mut)}
+.pb{padding:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.hint{font-size:12px;color:var(--mut);margin-top:8px}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.del{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=password]{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#fff}
+label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.drop{border:1.5px dashed #9db0bf;border-radius:6px;padding:24px 14px;text-align:center;color:var(--mut);cursor:pointer;background:#fafbfc}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--tealbg)}
+.drop b{display:block;color:var(--ink)}
+.mopt{display:flex;justify-content:space-between;width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;background:#fff;margin-bottom:8px}
+.mopt small{color:var(--mut)}
+.mopt.on{border-color:var(--teal);background:var(--tealbg)}
+.verdict{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:6px;border:1px solid}
+.verdict.ok{background:var(--okbg);border-color:#a9d8bf}
+.verdict.warn{background:var(--amberbg);border-color:#efc78f}
+.verdict h2{font-size:20px}
+.verdict p{margin:0;color:var(--mut);font-size:13px}
+.verdict .act{margin-left:auto}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ok .dot{background:var(--ok)}
+.warn .dot{background:var(--amber)}
+.work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+@media(max-width:1250px){.work{grid-template-columns:1fr}}
+.vp{background:#06090c;position:relative;aspect-ratio:1;overflow:hidden}
+.vp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vp .cam{opacity:.6}
+.ctrl{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+.ctrl input{flex:1;accent-color:var(--teal)}
+.frow{display:grid;grid-template-columns:132px 1fr 44px;gap:10px;align-items:center;padding:5px 8px;border-radius:4px;border:1px solid transparent}
+.fmeta{font-size:10px;color:var(--mut);margin-top:2px;line-height:1.25}
+.frow.click{cursor:pointer}
+.frow.click:hover{background:#f5f8fa}
+.frow.sel{background:var(--tealbg);border-color:#b5dadd}
+.frow.hit .n{font-weight:600;color:var(--amber)}
+.bar{position:relative;height:8px;background:#e8edf1;border-radius:4px}
+.bar i{display:block;height:100%;background:#7e97aa;border-radius:4px}
+.frow.hit .bar i{background:var(--amber)}
+.bar u{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink)}
+.v{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g{border:1px solid var(--line);border-radius:6px;padding:12px}
+.g .l{font-size:12px;color:var(--mut)}
+.g .s{font-size:22px;font-family:"Source Serif 4",serif;font-weight:600}
+.st.a{color:var(--amber);font-weight:600;font-size:12px}
+.st.n{color:var(--ok);font-weight:600;font-size:12px}
+.empty{padding:60px 20px;text-align:center;color:var(--mut)}
+.empty h3{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td.best{outline:1.5px solid var(--teal);outline-offset:-2px;font-weight:600}
+td.hit{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+tr.mean td{font-weight:600;border-top:2px solid var(--ink)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--amberbg);color:var(--amber)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:1000px){.cols{grid-template-columns:1fr}}
+.kpi{display:flex;gap:12px;flex-wrap:wrap}
+.kpi div{flex:1;min-width:110px;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.kpi b{font-size:22px;font-family:"Source Serif 4",serif;display:block}
+.err{background:#fdecea;border:1px solid #f1b5b0;color:var(--bad);padding:12px 16px;border-radius:6px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;display:none}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+#login{min-height:100vh;display:grid;place-items:center;background:var(--ink)}
+#login .card{background:#fff;border-radius:8px;padding:32px;width:370px}
+canvas{width:100%;height:110px;display:block;background:#0b1319;border-radius:4px}
+.pie-layout{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.pie-svg{width:190px;height:190px;flex:none;max-width:100%}
+.pie-legend{flex:1;min-width:180px}
+.pie-item{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+.pie-swatch{width:10px;height:10px;border-radius:2px;flex:none}
+.pie-item strong{margin-left:auto;font-variant-numeric:tabular-nums}
 
-<div id="login" hidden><form class="card" id="lf">
- <h1 style="font-size:24px">Respiratory Screening</h1><p class="hint" style="margin:4px 0 14px">Doctor sign-in. Accounts are created by the administrator.</p>
- <label class="f" for="lu">Username</label><input type="text" id="lu" autocomplete="username" required>
- <label class="f" for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" required>
- <div id="lerr" class="err" style="margin-top:12px" hidden></div>
- <button class="btn" style="width:100%;margin-top:16px">Sign in</button>
- <p class="hint">Academic prototype. Not a medical device.</p></form></div>
+footer{max-width:1280px;margin:0 auto;padding:4px 28px 28px;color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+<form class="card" id="lf">
+<h1 style="font-size:24px">Respiratory Screening</h1>
+<p class="hint" style="margin:4px 0 14px">Doctor sign-in. Accounts are created by the administrator.</p>
+<label class="f" for="lu">Username</label>
+<input type="text" id="lu" autocomplete="username" required>
+<label class="f" for="lp">Password</label>
+<input type="password" id="lp" autocomplete="current-password" required>
+<div id="lerr" class="err" style="margin-top:12px" hidden></div>
+<button class="btn" style="width:100%;margin-top:16px">Sign in</button>
+<p class="hint">Academic prototype. Not a medical device.</p>
+</form>
+</div>
 
 <div id="app" hidden>
-<header class="top"><div class="brand">Respiratory Screening</div>
- <nav class="nav"><button class="on" data-t="scan">New scan</button><button data-t="hist">History</button><button data-t="ana">Analytics</button><button data-t="aud">Lung sound</button></nav>
- <div class="who"><span id="uname"></span><button id="out">Sign out</button></div></header>
+<header class="top">
+<div class="brand">Respiratory Screening</div>
+<nav class="nav">
+<button class="on" data-t="scan">New scan</button>
+<button data-t="hist">History</button>
+<button data-t="ana">Analytics</button>
+<button data-t="aud">Lung sound</button>
+</nav>
+<div class="who"><span id="uname"></span><button id="out">Sign out</button></div>
+</header>
 <main>
-<section id="scan"><div class="layout"><aside class="stack">
- <div class="panel"><div class="ph">Patient and study</div><div class="pb">
-  <label class="f" for="pref" style="margin-top:0">Patient reference (ID, not name)</label><input type="text" id="pref" maxlength="60" placeholder="e.g. P-10423">
-  <div class="drop" id="xdrop" tabindex="0" style="margin-top:14px"><b>Add a chest X-ray</b>PNG or JPG, drop or click<input type="file" id="xin" accept="image/*" hidden></div><div class="hint" id="xname">No file selected.</div></div></div>
- <div class="panel"><div class="ph">Model</div><div class="pb"><div id="models"></div><div class="hint" id="mhint"></div>
-  <button class="btn sec sm" id="cmp" hidden style="margin-top:8px">Compare all models on this scan</button></div></div></aside>
- <div id="xout"><div class="panel empty"><h3>No study loaded</h3>Enter a patient reference, add a chest X-ray, then generate a report.</div></div></div>
- <div id="cmpout" style="margin-top:20px"></div></section>
+<section id="scan">
+<div class="layout">
+<aside class="stack">
+<div class="panel">
+<div class="ph">Patient and study</div>
+<div class="pb">
+<label class="f" for="pref" style="margin-top:0">Patient reference (ID, not name)</label>
+<input type="text" id="pref" maxlength="60" placeholder="e.g. P-10423">
+<div class="drop" id="xdrop" tabindex="0" style="margin-top:14px">
+<b>Add a chest X-ray</b>PNG or JPG, drop or click
+<input type="file" id="xin" accept="image/*" hidden>
+</div>
+<div class="hint" id="xname">No file selected.</div>
+</div>
+</div>
+<div class="panel">
+<div class="ph">Model</div>
+<div class="pb">
+<div id="models"></div>
+<div class="hint" id="mhint"></div>
+<button class="btn sec sm" id="cmp" hidden style="margin-top:8px">Compare all models on this scan</button>
+</div>
+</div>
+</aside>
+<div id="xout">
+<div class="panel empty">
+<h3>No study loaded</h3>
+Enter a patient reference, add a chest X-ray, then generate a report.
+</div>
+</div>
+</div>
+<div id="cmpout" style="margin-top:20px"></div>
+</section>
 
-<section id="hist" hidden><div class="panel"><div class="ph">Previous scans and reports (yours only)</div><div class="pb" id="hout" style="overflow:auto">Loading…</div></div><div id="hview" style="margin-top:20px"></div></section>
+<section id="hist" hidden>
+<div class="panel">
+<div class="ph">Previous scans and reports (yours only)</div>
+<div class="pb" id="hout" style="overflow:auto">Loading…</div>
+</div>
+<div id="hview" style="margin-top:20px"></div>
+</section>
 <section id="ana" hidden><div id="aout">Loading…</div></section>
-<section id="aud" hidden><div class="layout"><aside><div class="panel"><div class="ph">Recording</div><div class="pb"><div class="drop" id="adrop" tabindex="0"><b>Add a lung-sound recording</b>WAV, drop or click<input type="file" id="ain" accept=".wav,audio/wav" hidden></div><div class="hint" id="aname">No file selected.</div></div></div></aside>
- <div id="audout"><div class="panel empty"><h3>No recording loaded</h3>Averages up to six 5-second windows.</div></div></div></section>
+<section id="aud" hidden>
+<div class="layout">
+<aside>
+<div class="panel">
+<div class="ph">Recording</div>
+<div class="pb">
+<div class="drop" id="adrop" tabindex="0">
+<b>Add a lung-sound recording</b>WAV, drop or click
+<input type="file" id="ain" accept=".wav,audio/wav" hidden>
+</div>
+<div class="hint" id="aname">No file selected.</div>
+</div>
+</div>
+</aside>
+<div id="audout">
+<div class="panel empty">
+<h3>No recording loaded</h3>
+Averages up to six 5-second windows.
+</div>
+</div>
+</div>
+</section>
 </main>
-<footer>Screening aid only, not a diagnosis. Results are from a single training seed; ChestX-ray14 labels are text-mined and noisy. Scan data stays on this server.</footer></div>
+<footer>Screening aid only, not a diagnosis. Results are from a single training seed; ChestX-ray14 labels are text-mined and noisy. Scan data stays on this server.</footer>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),nm=k=>esc(k).replace(/_/g," ");
 let ME=null,model=null,xfile=null,cur=null;
-function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",3500)}
-async function api(u,o){const r=await fetch(u,o);if(r.status===401){showLogin();throw new Error("Please sign in")}
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j}
-function showLogin(){$("#app").hidden=true;$("#login").hidden=false}
-async function boot(){try{ME=await api("/api/me")}catch(e){return showLogin()}
- $("#login").hidden=true;$("#app").hidden=false;$("#uname").textContent=ME.name;model=ME.main;
- $("#models").innerHTML=Object.entries(ME.models).map(([k,v])=>`<button class="mopt ${k===model?"on":""}" data-m="${k}">${esc(v)}${ME.research?"":"<small>main model</small>"}</button>`).join("");
- $("#mhint").textContent=ME.research?"Research mode: all three models available.":"Deployed configuration: single main model.";
- $("#cmp").hidden=!ME.research;
- $$("#models button").forEach(b=>b.onclick=()=>{if(!ME.research)return;model=b.dataset.m;$$("#models button").forEach(t=>t.classList.toggle("on",t===b));runX()})}
-$("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lerr");b.hidden=true;
- const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});
- if(!r.ok){b.textContent=(await r.json().catch(()=>({}))).detail||"Sign-in failed";b.hidden=false;return}$("#lp").value="";boot()};
-$("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});xfile=null;showLogin()};
-$$(".nav button").forEach(b=>b.onclick=()=>{$$(".nav button").forEach(t=>t.classList.toggle("on",t===b));["scan","hist","ana","aud"].forEach(i=>$("#"+i).hidden=i!==b.dataset.t);
- if(b.dataset.t==="hist")loadHist();if(b.dataset.t==="ana")loadAna()});
-function wire(d,i,cb){d.onclick=()=>i.click();d.onkeydown=e=>(e.key==="Enter"||e.key===" ")&&i.click();i.onchange=()=>i.files[0]&&cb(i.files[0]);
- d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");e.dataTransfer.files[0]&&cb(e.dataTransfer.files[0])}}
+
+function toast(t){
+const e=$("#toast");
+e.textContent=t;
+e.style.display="block";
+setTimeout(()=>e.style.display="none",3500)
+}
+
+async function api(u,o){
+const r=await fetch(u,o);
+if(r.status===401){showLogin();throw new Error("Please sign in")}
+const j=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(j.detail||r.statusText);
+return j
+}
+
+function showLogin(){
+$("#app").hidden=true;
+$("#login").hidden=false
+}
+
+async function boot(){
+try{ME=await api("/api/me")}catch(e){return showLogin()}
+$("#login").hidden=true;
+$("#app").hidden=false;
+$("#uname").textContent=ME.name;
+model=ME.main;
+$("#models").innerHTML=Object.entries(ME.models).map(([k,v])=>`<button class="mopt ${k===model?"on":""}" data-m="${k}">${esc(v)}${ME.research?"":"<small>main model</small>"}</button>`).join("");
+$("#mhint").textContent=ME.research?"Research mode: all three models available.":"Deployed configuration: single main model.";
+$("#cmp").hidden=!ME.research;
+$$("#models button").forEach(b=>b.onclick=()=>{
+if(!ME.research)return;
+model=b.dataset.m;
+$$("#models button").forEach(t=>t.classList.toggle("on",t===b));
+runX()
+})
+}
+
+$("#lf").onsubmit=async e=>{
+e.preventDefault();
+const b=$("#lerr");
+b.hidden=true;
+const r=await fetch("/api/login",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})
+});
+if(!r.ok){
+b.textContent=(await r.json().catch(()=>({}))).detail||"Sign-in failed";
+b.hidden=false;
+return
+}
+$("#lp").value="";
+boot()
+};
+
+$("#out").onclick=async()=>{
+await fetch("/api/logout",{method:"POST"});
+xfile=null;
+showLogin()
+};
+
+$$(".nav button").forEach(b=>b.onclick=()=>{
+$$(".nav button").forEach(t=>t.classList.toggle("on",t===b));
+["scan","hist","ana","aud"].forEach(i=>$("#"+i).hidden=i!==b.dataset.t);
+if(b.dataset.t==="hist")loadHist();
+if(b.dataset.t==="ana")loadAna()
+});
+
+function wire(d,i,cb){
+d.onclick=()=>i.click();
+d.onkeydown=e=>(e.key==="Enter"||e.key===" ")&&i.click();
+i.onchange=()=>i.files[0]&&cb(i.files[0]);
+d.ondragover=e=>{e.preventDefault();d.classList.add("over")};
+d.ondragleave=()=>d.classList.remove("over");
+d.ondrop=e=>{
+e.preventDefault();
+d.classList.remove("over");
+e.dataTransfer.files[0]&&cb(e.dataTransfer.files[0])
+}
+}
 
 /* ---- X-ray ---- */
-wire($("#xdrop"),$("#xin"),f=>{xfile=f;$("#xname").textContent=f.name;$("#cmpout").innerHTML="";runX()});
-function fd(extra={}){const f=new FormData();f.append("file",xfile);f.append("model",model);for(const k in extra)f.append(k,extra[k]);return f}
-async function runX(disease=""){if(!xfile)return;try{cur=await api("/api/xray",{method:"POST",body:fd({disease})});renderX(cur,$("#xout"),false)}catch(e){$("#xout").innerHTML=`<div class="err">${esc(e.message)}</div>`}}
-function gauge(l,o){return `<div class="g"><div class="l">${l}</div><div class="s">${o.score.toFixed(3)}</div><div class="st ${o.abnormal?"a":"n"}">${o.abnormal?"Above":"Below"} threshold (${o.threshold.toFixed(3)}): ${o.abnormal?"abnormal":"normal"}</div></div>`}
+wire($("#xdrop"),$("#xin"),f=>{
+xfile=f;
+$("#xname").textContent=f.name;
+$("#cmpout").innerHTML="";
+runX()
+});
+
+function fd(extra={}){
+const f=new FormData();
+f.append("file",xfile);
+f.append("model",model);
+for(const k in extra)f.append(k,extra[k]);
+return f
+}
+
+async function runX(disease=""){
+if(!xfile)return;
+try{
+cur=await api("/api/xray",{method:"POST",body:fd({disease})});
+renderX(cur,$("#xout"),false)
+}catch(e){
+$("#xout").innerHTML=`<div class="err">${esc(e.message)}</div>`
+}
+}
+
+function gauge(l,o){
+return `<div class="g"><div class="l">${l}</div><div class="s">${o.score.toFixed(3)}</div><div class="st ${o.abnormal?"a":"n"}">${o.abnormal?"Above":"Below"} threshold (${o.threshold.toFixed(3)}): ${o.abnormal?"abnormal":"normal"}</div></div>`
+}
+
+/* Test-set AUROC for each disease and model.
+   These are dataset-level metrics, NOT per-patient diagnostic accuracy. */
+const DISEASE_TEST_AUROC={
+resnet18:{
+Atelectasis:.7901,Cardiomegaly:.9064,Effusion:.8723,Infiltration:.6975,
+Mass:.8281,Nodule:.7269,Pneumonia:.7440,Pneumothorax:.8594,
+Consolidation:.7997,Edema:.8875,Emphysema:.9016,Fibrosis:.7915,
+Pleural_Thickening:.7958,Hernia:.8473
+},
+mobilenet_v2:{
+Atelectasis:.8054,Cardiomegaly:.9119,Effusion:.8739,Infiltration:.7041,
+Mass:.8286,Nodule:.7383,Pneumonia:.7556,Pneumothorax:.8749,
+Consolidation:.8108,Edema:.8966,Emphysema:.9203,Fibrosis:.8099,
+Pleural_Thickening:.8057,Hernia:.8628
+},
+densenet121:{
+Atelectasis:.8074,Cardiomegaly:.9142,Effusion:.8805,Infiltration:.7041,
+Mass:.8448,Nodule:.7670,Pneumonia:.7455,Pneumothorax:.8718,
+Consolidation:.8159,Edema:.8900,Emphysema:.9255,Fibrosis:.8060,
+Pleural_Thickening:.8004,Hernia:.9012
+}
+};
+
+const PIE_COLORS=["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#2aa7b0","#f032e6","#9a6324","#800000","#469990","#000075","#a9a9a9","#808000","#fabed4"];
+function pie(d){
+  const items=(d.findings||[]).map(k=>[k,Number(d.probs?.[k]||0)])
+    .filter(x=>Number.isFinite(x[1])&&x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(!items.length) return `<div class="hint">No finding crossed its decision threshold, so there is no detected-finding distribution to display.</div>`;
+  const total=items.reduce((sum,x)=>sum+x[1],0);
+  let angle=-Math.PI/2;
+  const paths=items.map(([name,value],i)=>{
+    const fraction=value/total, next=angle+fraction*2*Math.PI;
+    const x1=100+88*Math.cos(angle),y1=100+88*Math.sin(angle);
+    const x2=100+88*Math.cos(next),y2=100+88*Math.sin(next);
+    const large=fraction>0.5?1:0, color=PIE_COLORS[i%PIE_COLORS.length];
+    const path=`<path d="M 100 100 L ${x1.toFixed(2)} ${y1.toFixed(2)} A 88 88 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"><title>${esc(nm(name))}: ${(fraction*100).toFixed(1)}% of detected-finding scores</title></path>`;
+    angle=next; return path;
+  }).join("");
+  const legend=items.map(([name,value],i)=>`<div class="pie-item"><i class="pie-swatch" style="background:${PIE_COLORS[i%PIE_COLORS.length]}"></i><span>${esc(nm(name))}</span><strong>${(value/total*100).toFixed(1)}%</strong></div>`).join("");
+  return `<div class="pie-layout"><svg class="pie-svg" viewBox="0 0 200 200" role="img" aria-label="Share of model scores among detected findings">${paths}<circle cx="100" cy="100" r="47" fill="#fff"/><text x="100" y="96" text-anchor="middle" font-size="11" fill="#5d6f7e">Detected</text><text x="100" y="113" text-anchor="middle" font-size="15" font-weight="600" fill="#12212e">${items.length}</text></svg><div class="pie-legend">${legend}</div></div><div class="hint">Each slice shows that finding's share of the summed model scores among findings that crossed their thresholds. This is not diagnostic accuracy or a probability that the patient has the disease.</div>`;
+}
+
 function renderX(d,el,saved){
- const ok=d.status==="normal",F=new Set(d.findings),hit=new Set(d.findings.concat(d.low_confidence));
- const title=ok?"No significant abnormality detected":d.findings.length+(d.findings.length>1?" possible findings":" possible finding");
- const sub=ok?(d.low_confidence.length?"Weak signals below the overall abnormal threshold: "+d.low_confidence.map(nm).join(", "):"No finding exceeded its threshold."):d.findings.map(nm).join(", ");
- let h=`<div class="stack"><div class="verdict ${ok?"ok":"warn"}"><span class="dot"></span><div><h2>${title}</h2><p>${sub}</p></div>
-  <div class="act">${saved?`<a class="btn" href="/api/scans/${saved}/report.pdf" target="_blank">Open report PDF</a>`:`<button class="btn" id="gen">Generate report</button>`}</div></div><div class="work">
-  <div class="panel"><div class="ph">Image viewer: ${nm(d.gradcam_disease)} (${esc(d.model)})</div><div class="vp"><img src="${d.input}" alt="X-ray"><img class="cam" id="cam" src="${d.gradcam}" alt="Grad-CAM"></div>
-   <div class="ctrl"><label for="op">Heatmap</label><input type="range" id="op" min="0" max="100" value="60"><span id="opv">60%</span></div></div>
-  <div class="stack"><div class="panel"><div class="ph">Findings${saved?"":" (click a row to update the heatmap)"}</div><div class="pb">`+
-  Object.entries(d.probs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="frow ${saved?"":"click"} ${F.has(k)?"hit":""} ${k===d.gradcam_disease?"sel":""}" data-d="${k}"><span class="n">${nm(k)}</span><div class="bar"><i style="width:${v*100}%"></i><u style="left:${d.thresholds[k]*100}%"></u></div><span class="v">${v.toFixed(2)}</span></div>`).join("")+
-  `<div class="hint">Black tick: per-disease threshold (90% specificity on validation). Probabilities are uncalibrated rankings.</div></div></div>`;
- if(d.anomaly)h+=`<div class="panel"><div class="ph">Normal vs abnormal</div><div class="pb"><div class="gauges">${gauge("Isolation Forest (unsupervised)",d.anomaly.isolation_forest)}${gauge("Max disease probability (supervised)",d.anomaly.max_prob)}</div></div></div>`;
- el.innerHTML=h+`</div></div></div>`;
- $("#"+el.id+" #op").oninput=e=>{$("#"+el.id+" #cam").style.opacity=e.target.value/100;$("#"+el.id+" #opv").textContent=e.target.value+"%"};
- if(!saved){$$("#xout .frow").forEach(r=>r.onclick=()=>runX(r.dataset.d));
-  $("#gen").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Generating…";
-   try{const r=await api("/api/report",{method:"POST",body:fd({patient_ref:$("#pref").value,disease:cur.gradcam_disease})});toast("Report saved to history (#"+r.id+")");window.open(`/api/scans/${r.id}/report.pdf`,"_blank")}
-   catch(x){toast(x.message)}b.disabled=false;b.textContent="Generate report"}}}
-$("#cmp").onclick=async()=>{if(!xfile)return toast("Add an X-ray first");$("#cmpout").innerHTML="Running all models…";
- try{const d=await api("/api/xray_all",{method:"POST",body:fd()});const ks=Object.keys(d),dis=Object.keys(d[ks[0]].probs);
-  $("#cmpout").innerHTML=`<div class="panel"><div class="ph">Comparison matrix for this scan (outlined = above that model's threshold)</div><div class="pb" style="overflow:auto"><table><tr><th>Finding</th>${ks.map(k=>`<th>${esc(d[k].label)}</th>`).join("")}</tr>`+
-   dis.map(x=>`<tr><td>${nm(x)}</td>${ks.map(k=>{const v=d[k].probs[x];return `<td class="${v>=d[k].thresholds[x]?"hit":""}" style="background:rgba(14,124,134,${(v*.55).toFixed(2)})">${v.toFixed(2)}</td>`}).join("")}</tr>`).join("")+
-   `<tr class="mean"><td>Overall</td>${ks.map(k=>`<td><span class="pill ${d[k].status==="normal"?"ok":"warn"}">${d[k].status}</span></td>`).join("")}</tr></table><div class="hint">Disagreement between models on borderline findings is expected: each was trained separately.</div></div></div>`}
- catch(e){$("#cmpout").innerHTML=`<div class="err">${esc(e.message)}</div>`}};
+const ok=d.status==="normal";
+const F=new Set(d.findings);
+const hit=new Set(d.findings.concat(d.low_confidence));
+const title=ok?"No significant abnormality detected":d.findings.length+(d.findings.length>1?" possible findings":" possible finding");
+const sub=ok?(d.low_confidence.length?"Weak signals below the overall abnormal threshold: "+d.low_confidence.map(nm).join(", "):"No finding exceeded its threshold."):d.findings.map(nm).join(", ");
+
+let h=`<div class="stack">
+<div class="verdict ${ok?"ok":"warn"}">
+<span class="dot"></span>
+<div><h2>${title}</h2><p>${sub}</p></div>
+<div class="act">${saved?`<a class="btn" href="/api/scans/${saved}/report.pdf" target="_blank">Open report PDF</a>`:`<button class="btn" id="gen">Generate report</button>`}</div>
+</div>
+<div class="work">
+<div class="panel">
+<div class="ph">Image viewer: ${nm(d.gradcam_disease)} (${esc(d.model)})</div>
+<div class="vp">
+<img src="${d.input}" alt="X-ray">
+<img class="cam" id="cam" src="${d.gradcam}" alt="Grad-CAM">
+</div>
+<div class="ctrl">
+<label for="op">Heatmap</label>
+<input type="range" id="op" min="0" max="100" value="60">
+<span id="opv">60%</span>
+</div>
+</div>
+<div class="stack">
+<div class="panel">
+<div class="ph">Findings${saved?"":" (click a row to update the heatmap)"}</div>
+<div class="pb">`+
+Object.entries(d.probs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{
+const modelKey=d.model_key||"densenet121";
+const auc=DISEASE_TEST_AUROC[modelKey]?.[k];
+return `<div class="frow ${saved?"":"click"} ${F.has(k)?"hit":""} ${k===d.gradcam_disease?"sel":""}" data-d="${k}">
+<div>
+<span class="n">${nm(k)}</span>
+<div class="fmeta">Test AUROC: ${auc===undefined?"N/A":(auc*100).toFixed(2)+"%"} · Threshold: ${(d.thresholds[k]*100).toFixed(1)}%</div>
+</div>
+<div class="bar">
+<i style="width:${v*100}%"></i>
+<u style="left:${d.thresholds[k]*100}%"></u>
+</div>
+<span class="v">${(v*100).toFixed(1)}%</span>
+</div>`
+}).join("")+
+`<div class="hint">
+Score = model prediction score for this scan (not calibrated probability).
+Test AUROC = disease-level discrimination on the held-out test set, not the chance this individual diagnosis is correct.
+Black tick = validation threshold selected at 90% specificity.
+</div></div></div>
+<div class="panel"><div class="ph">Detected findings: pie chart</div><div class="pb">${pie(d)}</div></div>`;
+
+if(d.anomaly){
+h+=`<div class="panel">
+<div class="ph">Normal vs abnormal</div>
+<div class="pb"><div class="gauges">
+${gauge("Isolation Forest (unsupervised)",d.anomaly.isolation_forest)}
+${gauge("Max disease probability (supervised)",d.anomaly.max_prob)}
+</div></div></div>`
+}
+
+el.innerHTML=h+`</div></div></div>`;
+
+$("#"+el.id+" #op").oninput=e=>{
+$("#"+el.id+" #cam").style.opacity=e.target.value/100;
+$("#"+el.id+" #opv").textContent=e.target.value+"%"
+};
+
+if(!saved){
+$$("#xout .frow").forEach(r=>r.onclick=()=>runX(r.dataset.d));
+$("#gen").onclick=async e=>{
+const b=e.target;
+b.disabled=true;
+b.textContent="Generating…";
+try{
+const r=await api("/api/report",{
+method:"POST",
+body:fd({patient_ref:$("#pref").value,disease:cur.gradcam_disease})
+});
+toast("Report saved to history (#"+r.id+")");
+window.open(`/api/scans/${r.id}/report.pdf`,"_blank")
+}catch(x){toast(x.message)}
+b.disabled=false;
+b.textContent="Generate report"
+}
+}
+}
+
+$("#cmp").onclick=async()=>{
+if(!xfile)return toast("Add an X-ray first");
+$("#cmpout").innerHTML="Running all models…";
+try{
+const d=await api("/api/xray_all",{method:"POST",body:fd()});
+const ks=Object.keys(d),dis=Object.keys(d[ks[0]].probs);
+$("#cmpout").innerHTML=`<div class="panel">
+<div class="ph">Comparison matrix for this scan (outlined = above that model's threshold)</div>
+<div class="pb" style="overflow:auto">
+<table>
+<tr><th>Finding</th>${ks.map(k=>`<th>${esc(d[k].label)}</th>`).join("")}</tr>`+
+dis.map(x=>`<tr><td>${nm(x)}</td>${ks.map(k=>{
+const v=d[k].probs[x];
+return `<td class="${v>=d[k].thresholds[x]?"hit":""}" style="background:rgba(14,124,134,${(v*.55).toFixed(2)})">${v.toFixed(2)}</td>`
+}).join("")}</tr>`).join("")+
+`<tr class="mean"><td>Overall</td>${ks.map(k=>`<td><span class="pill ${d[k].status==="normal"?"ok":"warn"}">${d[k].status}</span></td>`).join("")}</tr>
+</table>
+<div class="hint">Disagreement between models on borderline findings is expected: each was trained separately.</div>
+</div></div>`
+}catch(e){
+$("#cmpout").innerHTML=`<div class="err">${esc(e.message)}</div>`
+}
+};
 
 /* ---- History ---- */
-async function loadHist(){$("#hview").innerHTML="";try{const L=await api("/api/scans");
- $("#hout").innerHTML=L.length?`<table><tr><th>#</th><th>Date</th><th>Patient ref.</th><th>File</th><th>Model</th><th>Result</th><th></th></tr>`+L.map(s=>`<tr><td>${s.id}</td><td>${esc(s.created)}</td><td>${esc(s.patient_ref)||"-"}</td><td>${esc(s.filename)}</td><td>${esc(s.model)}</td>
-  <td><span class="pill ${s.status==="normal"?"ok":"warn"}">${s.status==="normal"?"normal":s.findings.map(nm).join(", ")}</span></td>
-  <td style="white-space:nowrap"><button class="btn sec sm" data-v="${s.id}">View</button> <a class="btn sec sm" href="/api/scans/${s.id}/report.pdf" target="_blank">PDF</a> <button class="btn sec sm del" data-x="${s.id}">Delete</button></td></tr>`).join("")+`</table>`:"No saved scans yet. Generate a report from the New scan tab.";
- $$("#hout [data-v]").forEach(b=>b.onclick=async()=>{const d=await api("/api/scans/"+b.dataset.v);renderX(d,$("#hview"),+b.dataset.v);$("#hview").scrollIntoView({behavior:"smooth"})});
- $$("#hout [data-x]").forEach(b=>b.onclick=async()=>{if(confirm("Delete scan #"+b.dataset.x+" and its report?")){await api("/api/scans/"+b.dataset.x,{method:"DELETE"});loadHist()}})}
- catch(e){$("#hout").innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function loadHist(){
+$("#hview").innerHTML="";
+try{
+const L=await api("/api/scans");
+$("#hout").innerHTML=L.length?`<table>
+<tr><th>#</th><th>Date</th><th>Patient ref.</th><th>File</th><th>Model</th><th>Result</th><th></th></tr>`+
+L.map(s=>`<tr>
+<td>${s.id}</td><td>${esc(s.created)}</td><td>${esc(s.patient_ref)||"-"}</td>
+<td>${esc(s.filename)}</td><td>${esc(s.model)}</td>
+<td><span class="pill ${s.status==="normal"?"ok":"warn"}">${s.status==="normal"?"normal":s.findings.map(nm).join(", ")}</span></td>
+<td style="white-space:nowrap">
+<button class="btn sec sm" data-v="${s.id}">View</button>
+<a class="btn sec sm" href="/api/scans/${s.id}/report.pdf" target="_blank">PDF</a>
+<button class="btn sec sm del" data-x="${s.id}">Delete</button>
+</td></tr>`).join("")+
+`</table>`:"No saved scans yet. Generate a report from the New scan tab.";
+
+$$("#hout [data-v]").forEach(b=>b.onclick=async()=>{
+const d=await api("/api/scans/"+b.dataset.v);
+renderX(d,$("#hview"),+b.dataset.v);
+$("#hview").scrollIntoView({behavior:"smooth"})
+});
+
+$$("#hout [data-x]").forEach(b=>b.onclick=async()=>{
+if(confirm("Delete scan #"+b.dataset.x+" and its report?")){
+await api("/api/scans/"+b.dataset.x,{method:"DELETE"});
+loadHist()
+}
+})
+}catch(e){
+$("#hout").innerHTML=`<div class="err">${esc(e.message)}</div>`
+}
+}
 
 /* ---- Analytics ---- */
-function hist(S){const W=560,H=200,m=30,n=S.normal.length,mx=Math.max(...S.normal,...S.abnormal),bw=(W-m)/n;let s=`<svg viewBox="0 0 ${W} ${H+24}" width="100%" role="img" aria-label="Score distribution">`;
- for(let i=0;i<n;i++){const a=S.normal[i]/mx*H,b=S.abnormal[i]/mx*H,x=m+i*bw;s+=`<rect x="${x+1}" y="${H-a}" width="${bw/2-1}" height="${a}" fill="#7e97aa"/><rect x="${x+bw/2}" y="${H-b}" width="${bw/2-1}" height="${b}" fill="#b85f00"/>`}
- for(const t of [0,.25,.5,.75,1])s+=`<text x="${m+t*(W-m)}" y="${H+16}" font-size="11" fill="#5d6f7e" text-anchor="middle">${t}</text>`;
- const tx=m+S.threshold*(W-m);return s+`<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="#12212e" stroke-dasharray="4 3"/><text x="${tx+4}" y="12" font-size="11" fill="#12212e">threshold ${S.threshold.toFixed(2)}</text></svg>`}
-function bars(o,fmt=v=>v){const mx=Math.max(...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="frow"><span class="n">${nm(k)}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><span class="v">${fmt(v)}</span></div>`).join("")}
-async function loadAna(){try{const [S,C]=await Promise.all([api("/api/stats"),api("/api/comparison")]);let h=`<div class="stack">`;
- if(C.perdisease){const P=C.perdisease,ks=P.models,mean=P.rows.MEAN,sm=Object.fromEntries((C.summary||[]).map(r=>[r.model,r]));
-  const cols=[["Val AUROC",k=>C.val_auroc[k]],["Test AUROC",k=>mean[ks.indexOf(k)]],["Normal/abnormal AUROC (Isolation Forest)",k=>sm[k]?.IF_AUROC],["Normal/abnormal AUROC (max prob)",k=>sm[k]?.MaxProb_AUROC],["Normal called normal",k=>sm[k]?.normal_called_normal],["Abnormal flagged",k=>sm[k]?.abnormal_flagged]];
-  h+=`<div class="panel"><div class="ph">Algorithm comparison matrix (test set, 22,294 images)</div><div class="pb" style="overflow:auto"><table><tr><th>Model</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr>`+
-   ks.map(k=>`<tr><td>${esc(C.names[k]||k)}</td>${cols.map(c=>{const v=c[1](k),all=ks.map(c[1]).filter(x=>x!=null);return `<td class="${v!=null&&v===Math.max(...all)?"best":""}">${v==null?"-":(+v).toFixed(3)}</td>`}).join("")}</tr>`).join("")+
-   `</table><div class="hint">Outlined cell: best in column. DenseNet-121 is slightly ahead, but a gap of about 0.005 from a single training run is not significant. "Abnormal flagged" means at least one finding was raised, not that the right disease was named.</div></div></div>
-  <div class="panel"><div class="ph">Per-disease AUROC matrix (darker = higher)</div><div class="pb" style="overflow:auto"><table><tr><th>Finding</th>${ks.map(k=>`<th>${esc(C.names[k]||k)}</th>`).join("")}</tr>`+
-   Object.entries(P.rows).map(([r,v])=>`<tr class="${r==="MEAN"?"mean":""}"><td>${nm(r)}</td>${v.map(x=>`<td style="background:rgba(14,124,134,${Math.max(0,(x-.65)/.3*.6).toFixed(2)})">${x.toFixed(3)}</td>`).join("")}</tr>`).join("")+`</table></div></div>`;
-  h+=`<div class="cols"><div class="panel"><div class="ph">Mean test AUROC by model</div><div class="pb">${bars(Object.fromEntries(ks.map((k,i)=>[C.names[k]||k,mean[i]])),v=>v.toFixed(3))}<div class="hint">Bars are scaled to the largest value; 0.5 is chance level.</div></div></div>
-  <div class="panel"><div class="ph">Normal vs abnormal: score by algorithm (DenseNet-121 features)</div><div class="pb">${bars({"Isolation Forest":sm.densenet121?.IF_AUROC??0,"Max disease prob":sm.densenet121?.MaxProb_AUROC??0},v=>v.toFixed(3))}<div class="hint">Unsupervised vs supervised: not the same kind of method.</div></div></div></div>`}
- h+=`<div class="cols"><div class="panel"><div class="ph">Score distribution: max disease probability, ${esc(S.model)}</div><div class="pb">${hist(S)}<div class="legend"><span><i style="background:#7e97aa"></i>No Finding (${S.n_normal})</span><span><i style="background:#b85f00"></i>Has a finding (${S.n-S.n_normal})</span></div><div class="hint">The overlap is why normal vs abnormal is hard on this dataset.</div></div></div>
-  <div class="panel"><div class="ph">Label distribution in the test set (${S.n} images)</div><div class="pb">${bars(S.labels,v=>v)}</div></div></div>
-  <div class="panel"><div class="ph">Your saved scans</div><div class="pb"><div class="kpi"><div><b>${(S.mine.normal||0)+(S.mine.findings||0)}</b>total</div><div><b>${S.mine.normal||0}</b>normal</div><div><b>${S.mine.findings||0}</b>with findings</div></div></div></div></div>`;
- $("#aout").innerHTML=h}catch(e){$("#aout").innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+function hist(S){
+const W=560,H=200,m=30,n=S.normal.length,mx=Math.max(...S.normal,...S.abnormal),bw=(W-m)/n;
+let s=`<svg viewBox="0 0 ${W} ${H+24}" width="100%" role="img" aria-label="Score distribution">`;
+for(let i=0;i<n;i++){
+const a=S.normal[i]/mx*H,b=S.abnormal[i]/mx*H,x=m+i*bw;
+s+=`<rect x="${x+1}" y="${H-a}" width="${bw/2-1}" height="${a}" fill="#7e97aa"/>
+<rect x="${x+bw/2}" y="${H-b}" width="${bw/2-1}" height="${b}" fill="#b85f00"/>`
+}
+for(const t of [0,.25,.5,.75,1]){
+s+=`<text x="${m+t*(W-m)}" y="${H+16}" font-size="11" fill="#5d6f7e" text-anchor="middle">${t}</text>`
+}
+const tx=m+S.threshold*(W-m);
+return s+`<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="#12212e" stroke-dasharray="4 3"/>
+<text x="${tx+4}" y="12" font-size="11" fill="#12212e">threshold ${S.threshold.toFixed(2)}</text></svg>`
+}
+
+function bars(o,fmt=v=>v){
+const mx=Math.max(...Object.values(o));
+return Object.entries(o).map(([k,v])=>`<div class="frow">
+<span class="n">${nm(k)}</span>
+<div class="bar"><i style="width:${v/mx*100}%"></i></div>
+<span class="v">${fmt(v)}</span>
+</div>`).join("")
+}
+
+async function loadAna(){
+try{
+const [S,C]=await Promise.all([api("/api/stats"),api("/api/comparison")]);
+let h=`<div class="stack">`;
+if(C.perdisease){
+const P=C.perdisease,ks=P.models,mean=P.rows.MEAN;
+const sm=Object.fromEntries((C.summary||[]).map(r=>[r.model,r]));
+const cols=[
+["Val AUROC",k=>C.val_auroc[k]],
+["Test AUROC",k=>mean[ks.indexOf(k)]],
+["Normal/abnormal AUROC (Isolation Forest)",k=>sm[k]?.IF_AUROC],
+["Normal/abnormal AUROC (max prob)",k=>sm[k]?.MaxProb_AUROC],
+["Normal called normal",k=>sm[k]?.normal_called_normal],
+["Abnormal flagged",k=>sm[k]?.abnormal_flagged]
+];
+h+=`<div class="panel">
+<div class="ph">Algorithm comparison matrix (test set, 22,294 images)</div>
+<div class="pb" style="overflow:auto">
+<table><tr><th>Model</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr>`+
+ks.map(k=>`<tr><td>${esc(C.names[k]||k)}</td>${cols.map(c=>{
+const v=c[1](k),all=ks.map(c[1]).filter(x=>x!=null);
+return `<td class="${v!=null&&v===Math.max(...all)?"best":""}">${v==null?"-":(+v).toFixed(3)}</td>`
+}).join("")}</tr>`).join("")+
+`</table>
+<div class="hint">Outlined cell: best in column. DenseNet-121 is slightly ahead, but a gap of about 0.005 from a single training run is not significant. "Abnormal flagged" means at least one finding was raised, not that the right disease was named.</div>
+</div></div>
+<div class="panel">
+<div class="ph">Per-disease AUROC matrix (darker = higher)</div>
+<div class="pb" style="overflow:auto">
+<table><tr><th>Finding</th>${ks.map(k=>`<th>${esc(C.names[k]||k)}</th>`).join("")}</tr>`+
+Object.entries(P.rows).map(([r,v])=>`<tr class="${r==="MEAN"?"mean":""}"><td>${nm(r)}</td>${v.map(x=>`<td style="background:rgba(14,124,134,${Math.max(0,(x-.65)/.3*.6).toFixed(2)})">${x.toFixed(3)}</td>`).join("")}</tr>`).join("")+
+`</table></div></div>`;
+
+h+=`<div class="cols">
+<div class="panel"><div class="ph">Mean test AUROC by model</div>
+<div class="pb">${bars(Object.fromEntries(ks.map((k,i)=>[C.names[k]||k,mean[i]])),v=>v.toFixed(3))}
+<div class="hint">Bars are scaled to the largest value; 0.5 is chance level.</div></div></div>
+<div class="panel"><div class="ph">Normal vs abnormal: score by algorithm (DenseNet-121 features)</div>
+<div class="pb">${bars({"Isolation Forest":sm.densenet121?.IF_AUROC??0,"Max disease prob":sm.densenet121?.MaxProb_AUROC??0},v=>v.toFixed(3))}
+<div class="hint">Unsupervised vs supervised: not the same kind of method.</div></div></div></div>`
+}
+h+=`<div class="cols">
+<div class="panel"><div class="ph">Score distribution: max disease probability, ${esc(S.model)}</div>
+<div class="pb">${hist(S)}
+<div class="legend"><span><i style="background:#7e97aa"></i>No Finding (${S.n_normal})</span>
+<span><i style="background:#b85f00"></i>Has a finding (${S.n-S.n_normal})</span></div>
+<div class="hint">The overlap is why normal vs abnormal is hard on this dataset.</div></div></div>
+<div class="panel"><div class="ph">Label distribution in the test set (${S.n} images)</div>
+<div class="pb">${bars(S.labels,v=>v)}</div></div></div>
+<div class="panel"><div class="ph">Your saved scans</div>
+<div class="pb"><div class="kpi">
+<div><b>${(S.mine.normal||0)+(S.mine.findings||0)}</b>total</div>
+<div><b>${S.mine.normal||0}</b>normal</div>
+<div><b>${S.mine.findings||0}</b>with findings</div>
+</div></div></div></div>`;
+$("#aout").innerHTML=h
+}catch(e){
+$("#aout").innerHTML=`<div class="err">${esc(e.message)}</div>`
+}
+}
 
 /* ---- Lung sound ---- */
-wire($("#adrop"),$("#ain"),async f=>{$("#aname").textContent=f.name;const F=new FormData();F.append("file",f);let d;
- try{d=await api("/api/audio",{method:"POST",body:F})}catch(e){return $("#audout").innerHTML=`<div class="err">${esc(e.message)}</div>`}
- const ok=d.pred==="Healthy";$("#audout").innerHTML=`<div class="stack"><div class="verdict ${ok?"ok":"warn"}"><span class="dot"></span><div><h2>${nm(d.pred)}</h2><p>Confidence ${(d.probs[d.pred]*100).toFixed(0)}%, averaged over ${d.windows} window(s).</p></div></div>
- <div class="cols"><div class="panel"><div class="ph">Waveform</div><div class="pb"><canvas id="wave"></canvas></div></div><div class="panel"><div class="ph">Class probabilities</div><div class="pb">${bars(d.probs,v=>v.toFixed(2))}<div class="hint">Test macro-F1 0.56: Bronchiectasis and Other are unreliable. Independent of the X-ray module.</div></div></div></div></div>`;
- try{const c=new AudioContext(),b=await c.decodeAudioData(await f.arrayBuffer()),a=b.getChannelData(0),cv=$("#wave"),w=cv.width=cv.clientWidth*2,h=cv.height=220,g=cv.getContext("2d"),st=Math.ceil(a.length/w);
-  g.strokeStyle="#4fd0d8";g.beginPath();for(let i=0;i<w;i++){let mn=1,mx=-1;for(let j=0;j<st;j++){const v=a[i*st+j]||0;if(v<mn)mn=v;if(v>mx)mx=v}g.moveTo(i,(1+mn)*h/2);g.lineTo(i,(1+mx)*h/2)}g.stroke()}catch(e){}});
+wire($("#adrop"),$("#ain"),async f=>{
+$("#aname").textContent=f.name;
+const F=new FormData();
+F.append("file",f);
+let d;
+try{d=await api("/api/audio",{method:"POST",body:F})}
+catch(e){return $("#audout").innerHTML=`<div class="err">${esc(e.message)}</div>`}
+const ok=d.pred==="Healthy";
+$("#audout").innerHTML=`<div class="stack">
+<div class="verdict ${ok?"ok":"warn"}"><span class="dot"></span>
+<div><h2>${nm(d.pred)}</h2><p>Confidence ${(d.probs[d.pred]*100).toFixed(0)}%, averaged over ${d.windows} window(s).</p></div></div>
+<div class="cols">
+<div class="panel"><div class="ph">Waveform</div><div class="pb"><canvas id="wave"></canvas></div></div>
+<div class="panel"><div class="ph">Class probabilities</div>
+<div class="pb">${bars(d.probs,v=>v.toFixed(2))}
+<div class="hint">Test macro-F1 0.56: Bronchiectasis and Other are unreliable. Independent of the X-ray module.</div></div></div>
+</div></div>`;
+try{
+const c=new AudioContext(),b=await c.decodeAudioData(await f.arrayBuffer()),a=b.getChannelData(0),cv=$("#wave"),w=cv.width=cv.clientWidth*2,h=cv.height=220,g=cv.getContext("2d"),st=Math.ceil(a.length/w);
+g.strokeStyle="#4fd0d8";
+g.beginPath();
+for(let i=0;i<w;i++){
+let mn=1,mx=-1;
+for(let j=0;j<st;j++){
+const v=a[i*st+j]||0;
+if(v<mn)mn=v;
+if(v>mx)mx=v
+}
+g.moveTo(i,(1+mn)*h/2);
+g.lineTo(i,(1+mx)*h/2)
+}
+g.stroke()
+}catch(e){}
+});
+
 boot();
-</script></body></html>
+</script>
+</body>
+</html>

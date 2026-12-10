@@ -13,7 +13,7 @@ IMG_SIZE = 224
 DISEASES = [
     "Atelectasis", "Cardiomegaly", "Effusion", "Infiltration", "Mass",
     "Nodule", "Pneumonia", "Pneumothorax", "Consolidation", "Edema",
-    "Emphysema", "Fibrosis", "Pleural_Thickening", "Hernia",
+    "Emphysema", "Fibrosis", "Pleural_Thickening", "Hernia", 
 ]
 
 # audio (used in the next step)
